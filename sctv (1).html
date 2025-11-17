@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>STC-EV Control Center</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Supabase (cuando lo conectes) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --bg-card: #ffffff;
+      --primary: #0f9daf;
+      --primary-soft: #c8eef3;
+      --accent: #ffb347;
+      --text-main: #1f2933;
+      --text-muted: #6b7480;
+      --border-soft: #e0e4ec;
+      --danger: #e53935;
+      --radius-lg: 18px;
+      --shadow-soft: 0 10px 30px rgba(15, 40, 80, 0.06);
+    }
+
+    *,:before,:after{
+      box-sizing:border-box;
+      margin:0;
+      padding:0;
+    }
+
+    body{
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top left,#f0fbff,#f7f8fb 45%,#edf1ff 100%);
+      color:var(--text-main);
+    }
+
+    .app-layout{
+      display:flex;
+      min-height:100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar{
+      width:260px;
+      background:#ffffffcc;
+      backdrop-filter:blur(12px);
+      border-right:1px solid var(--border-soft);
+      padding:1.5rem 1.25rem;
+      display:flex;
+      flex-direction:column;
+      gap:1.5rem;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:.75rem;
+    }
+
+    .brand-logo{
+      width:42px;
+      height:42px;
+      border-radius:16px;
+      background:linear-gradient(135deg,var(--primary),#38b2ac);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#fff;
+      font-weight:700;
+      font-size:1rem;
+      box-shadow:0 8px 20px rgba(15,157,175,.4);
+    }
+
+    .brand-text{
+      display:flex;
+      flex-direction:column;
+    }
+
+    .brand-title{
+      font-weight:700;
+      letter-spacing:.04em;
+    }
+
+    .brand-subtitle{
+      font-size:.8rem;
+      color:var(--text-muted);
+    }
+
+    .nav{
+      display:flex;
+      flex-direction:column;
+      gap:.5rem;
+    }
+
+    .nav-link{
+      border:none;
+      background:transparent;
+      text-align:left;
+      padding:.65rem .8rem;
+      border-radius:12px;
+      font-size:.95rem;
+      color:var(--text-muted);
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .nav-link:hover{
+      background:#f2f6ff;
+      color:var(--text-main);
+    }
+
+    .nav-link.active{
+      background:var(--primary-soft);
+      color:var(--primary);
+      font-weight:600;
+    }
+
+    .sidebar-footer{
+      margin-top:auto;
+      display:flex;
+      flex-direction:column;
+      gap:.75rem;
+    }
+
+    .sidebar-note{
+      font-size:.8rem;
+      color:var(--text-muted);
+      line-height:1.3;
+    }
+
+    .whatsapp-button{
+      display:inline-flex;
+      justify-content:center;
+      align-items:center;
+      padding:.6rem .9rem;
+      border-radius:999px;
+      text-decoration:none;
+      background:#25d366;
+      color:#fff;
+      font-size:.9rem;
+      font-weight:600;
+      box-shadow:0 6px 14px rgba(37,211,102,.45);
+      transition:transform .08s ease,box-shadow .08s ease;
+    }
+
+    .whatsapp-button:hover{
+      transform:translateY(-1px);
+      box-shadow:0 9px 18px rgba(37,211,102,.5);
+    }
+
+    /* MAIN */
+    .main{
+      flex:1;
+      padding:1.75rem 2rem;
+      display:flex;
+      flex-direction:column;
+      gap:1.5rem;
+    }
+
+    .main-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:1rem;
+    }
+
+    .main-header h1{
+      font-size:1.4rem;
+    }
+
+    .subtitle{
+      font-size:.9rem;
+      color:var(--text-muted);
+    }
+
+    .user-badge{
+      display:flex;
+      align-items:center;
+      gap:.6rem;
+    }
+
+    .user-avatar{
+      width:36px;
+      height:36px;
+      border-radius:50%;
+      background:var(--primary-soft);
+      color:var(--primary);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+    }
+
+    .user-info{
+      display:flex;
+      flex-direction:column;
+    }
+
+    .user-name{
+      font-size:.9rem;
+      font-weight:600;
+    }
+
+    .user-role{
+      font-size:.75rem;
+      color:var(--text-muted);
+    }
+
+    .section{display:none;}
+    .section.visible{display:block;}
+
+    .card{
+      background:var(--bg-card);
+      border-radius:var(--radius-lg);
+      padding:1.1rem 1.25rem;
+      box-shadow:var(--shadow-soft);
+      border:1px solid rgba(255,255,255,.9);
+    }
+
+    .card-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:.75rem;
+      margin-bottom:.9rem;
+    }
+
+    .card-header h2{
+      font-size:1rem;
+    }
+
+    .pill{
+      font-size:.75rem;
+      padding:.2rem .6rem;
+      border-radius:999px;
+      background:var(--primary-soft);
+      color:var(--primary);
+    }
+
+    .pill-secondary{
+      background:#edf2ff;
+      color:#4c6fff;
+    }
+
+    .grid-cards{
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:1rem;
+      margin-bottom:1.2rem;
+    }
+
+    .grid-main{
+      display:grid;
+      grid-template-columns:2fr 1.4fr;
+      gap:1.2rem;
+    }
+
+    .kpi-card{display:flex;flex-direction:column;gap:.3rem;}
+    .kpi-label{font-size:.8rem;color:var(--text-muted);}
+    .kpi-value{font-size:1.6rem;font-weight:700;}
+    .kpi-value.alert{color:var(--danger);}
+    .kpi-caption{font-size:.75rem;color:var(--text-muted);}
+
+    .table-wrapper{width:100%;overflow-x:auto;}
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:.85rem;
+    }
+
+    th,td{
+      text-align:left;
+      padding:.55rem .4rem;
+      border-bottom:1px solid var(--border-soft);
+      white-space:nowrap;
+    }
+
+    th{
+      font-size:.78rem;
+      text-transform:uppercase;
+      letter-spacing:.03em;
+      color:var(--text-muted);
+    }
+
+    tbody tr:hover{
+      background:#f6f7ff;
+      cursor:pointer;
+    }
+
+    .detail{
+      display:flex;
+      flex-direction:column;
+      gap:.8rem;
+    }
+
+    .detail-section h3{
+      font-size:.9rem;
+      margin-bottom:.3rem;
+    }
+
+    .detail-section p{
+      font-size:.85rem;
+      color:var(--text-main);
+    }
+
+    .detail-list{list-style:none;font-size:.85rem;}
+    .detail-list li{
+      padding:.3rem 0;
+      border-bottom:1px dashed #e5e7f3;
+    }
+
+    .detail-actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:.5rem;
+      margin-top:.5rem;
+    }
+
+    .btn-primary,
+    .btn-outline{
+      padding:.5rem .9rem;
+      border-radius:999px;
+      font-size:.85rem;
+      font-weight:600;
+      cursor:pointer;
+      border:none;
+    }
+
+    .btn-primary{
+      background:var(--primary);
+      color:#fff;
+    }
+
+    .btn-primary:hover{opacity:.92;}
+
+    .btn-outline{
+      background:transparent;
+      border:1px solid var(--primary);
+      color:var(--primary);
+    }
+
+    .btn-outline:hover{background:var(--primary-soft);}
+
+    .verification-form{
+      display:flex;
+      flex-direction:column;
+      gap:.4rem;
+      margin-bottom:1rem;
+    }
+
+    .verification-form label{
+      font-size:.85rem;
+      font-weight:600;
+    }
+
+    .verification-input-row{
+      display:flex;
+      gap:.5rem;
+    }
+
+    .verification-input-row input{
+      flex:1;
+      padding:.45rem .7rem;
+      border-radius:999px;
+      border:1px solid var(--border-soft);
+      font-size:.85rem;
+    }
+
+    .help-text{
+      font-size:.8rem;
+      color:var(--text-muted);
+    }
+
+    .verification-result{
+      margin-top:.7rem;
+      font-size:.85rem;
+    }
+
+    .verification-empty{
+      font-size:.85rem;
+      color:var(--text-muted);
+    }
+
+    .hidden{display:none!important;}
+
+    @media(max-width:960px){
+      .app-layout{flex-direction:column;}
+      .sidebar{
+        width:100%;
+        flex-direction:row;
+        align-items:center;
+        gap:1rem;
+      }
+      .nav{flex-direction:row;flex-wrap:wrap;}
+      .sidebar-footer{
+        margin-top:0;
+        margin-left:auto;
+        align-items:flex-end;
+      }
+      .main{padding:1.25rem;}
+      .grid-cards{grid-template-columns:repeat(2,minmax(0,1fr));}
+      .grid-main{grid-template-columns:1fr;}
+    }
+
+    @media(max-width:640px){
+      .grid-cards{grid-template-columns:1fr;}
+      .verification-input-row{flex-direction:column;}
+      .sidebar-note{display:none;}
+      .main-header{
+        flex-direction:column;
+        align-items:flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">STC</div>
+        <div class="brand-text">
+          <span class="brand-title">STC-EV</span>
+          <span class="brand-subtitle">Control Center</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-link active" data-section="dashboard">Dashboard</button>
+        <button class="nav-link" data-section="alerts">Alertas</button>
+        <button class="nav-link" data-section="verification">Verificación de Certificado</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p class="sidebar-note">
+          Mecánicos trabajan por WhatsApp. Este panel es solo para supervisión y verificación.
+        </p>
+        <a
+          class="whatsapp-button"
+          id="global-whatsapp-btn"
+          target="_blank"
+          rel="noopener"
+        >
+          Iniciar flujo en WhatsApp
+        </a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <div>
+          <h1>Panel de Supervisión</h1>
+          <p class="subtitle">Trazabilidad de torque y seguridad EV en tiempo real.</p>
+        </div>
+        <div class="user-badge">
+          <div class="user-avatar">S</div>
+          <div class="user-info">
+            <span class="user-name">Supervisor Taller</span>
+            <span class="user-role">Administrador</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard" class="section visible">
+        <div class="grid-cards">
+          <div class="card kpi-card">
+            <span class="kpi-label">Certificaciones hoy</span>
+            <span class="kpi-value" id="kpi-cert-today">0</span>
+            <span class="kpi-caption" id="kpi-cert-caption">Cargando...</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Puntos Conformes</span>
+            <span class="kpi-value" id="kpi-conforme">0%</span>
+            <span class="kpi-caption">Sobre el total de puntos críticos registrados.</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Alertas Críticas Activas</span>
+            <span class="kpi-value alert" id="kpi-alerts-active">0</span>
+            <span class="kpi-caption">Requieren revisión del supervisor.</span>
+          </div>
+          <div class="card kpi-card">
+            <span class="kpi-label">Chequeos EV Completos</span>
+            <span class="kpi-value" id="kpi-ev-completed">0</span>
+            <span class="kpi-caption">Certificaciones con módulo EV crítico cerrado.</span>
+          </div>
+        </div>
+
+        <div class="grid-main">
+          <div class="card">
+            <div class="card-header">
+              <h2>Actividad reciente</h2>
+              <span class="pill">Últimas OT certificadas</span>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>OT</th>
+                    <th>VEHÍCULO</th>
+                    <th>MECÁNICO</th>
+                    <th>ESTADO</th>
+                    <th>FECHA</th>
+                    <th>ACCIONES</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-activity-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Detalle de certificación</h2>
+              <span class="pill pill-secondary" id="detail-ot-label">Selecciona una OT</span>
+            </div>
+            <div id="detail-placeholder">
+              <p>Selecciona una OT en la tabla de actividad reciente para ver el detalle de torque y chequeo EV.</p>
+            </div>
+            <div id="detail-content" class="detail hidden">
+              <div class="detail-section">
+                <h3>Datos generales</h3>
+                <p><strong>OT:</strong> <span id="detail-ot"></span></p>
+                <p><strong>Vehículo:</strong> <span id="detail-vehicle"></span></p>
+                <p><strong>Mecánico:</strong> <span id="detail-mechanic"></span></p>
+                <p><strong>Estado global:</strong> <span id="detail-status"></span></p>
+              </div>
+              <div class="detail-section">
+                <h3>Torque crítico</h3>
+                <ul id="detail-torque-list" class="detail-list"></ul>
+              </div>
+              <div class="detail-section">
+                <h3>Chequeo EV</h3>
+                <ul id="detail-ev-list" class="detail-list"></ul>
+              </div>
+              <div class="detail-actions">
+                <button id="btn-download-pdf" class="btn-primary">Descargar certificado PDF</button>
+                <button id="btn-open-whatsapp" class="btn-outline">Reabrir en WhatsApp</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALERTAS -->
+      <section id="alerts" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h2>Alertas críticas</h2>
+            <span class="pill">Torque y EV fuera de rango</span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>OT</th>
+                  <th>TIPO</th>
+                  <th>DETALLE</th>
+                  <th>FECHA</th>
+                  <th>ESTADO</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VERIFICACIÓN -->
+      <section id="verification" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h2>Verificación de Certificado</h2>
+            <span class="pill">Portal público</span>
+          </div>
+
+          <div class="verification-form">
+            <label for="verification-code">Código o ID de certificado</label>
+            <div class="verification-input-row">
+              <input type="text" id="verification-code" placeholder="Ej: STC-2025-000123" />
+              <button id="btn-verify" class="btn-primary">Verificar</button>
+            </div>
+            <p class="help-text">
+              Este código se encuentra en el PDF o en el QR del certificado entregado al cliente / aseguradora.
+            </p>
+          </div>
+
+          <div id="verification-result" class="verification-result hidden">
+            <h3>Resultado de verificación</h3>
+            <p><strong>Estado:</strong> <span id="verification-status"></span></p>
+            <p><strong>OT:</strong> <span id="verification-ot"></span></p>
+            <p><strong>Vehículo:</strong> <span id="verification-vehicle"></span></p>
+            <p><strong>Taller:</strong> <span id="verification-workshop"></span></p>
+            <p><strong>Fecha certificación:</strong> <span id="verification-date"></span></p>
+          </div>
+
+          <div id="verification-empty" class="verification-empty">
+            <p>Ingresa un código válido para comprobar el estado de la certificación y los datos del vehículo.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ==========================
+    // CONFIG SUPABASE
+    // ==========================
+    // Cuando conectes tu base de datos:
+    // 1) Reemplaza SUPABASE_URL y SUPABASE_ANON_KEY.
+    // 2) Crea las tablas con el SQL que ya tenemos (certifications, torque_points, ev_checks, alerts).
+
+    const SUPABASE_URL = "https://qtlvfhezaulstajlvrck.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0bHZmaGV6YXVsc3Rhamx2cmNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjMzNDQ5ODcsImV4cCI6MjA3ODkyMDk4N30.mE9_zEn7dnW24VGdM1lLYEvhrdC7Hja1N4ZP8eb74Co";
+
+    let supabaseClient = null;
+    if (!SUPABASE_URL.startsWith("https://TU-")) {
+      supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY
+      );
+    }
+
+    // ==========================
+    // DATOS MOCK (BACKUP)
+    // ==========================
+    let currentOTs = [
+      {
+        id: 1,
+        ot: "OT-2025-001",
+        vehicle: "Nissan Leaf 2022",
+        mechanic: "Carlos Pérez",
+        status: "Conforme",
+        date: "16-11-2025 10:35",
+        whatsappPhone: "+15551790702",
+        certificateCode: "STC-2025-000123",
+        torquePoints: [
+          { name: "Batería - Soporte frontal", targetRange: "85–90 Nm", applied: "88 Nm", status: "Conforme" },
+          { name: "Batería - Soporte trasero", targetRange: "85–90 Nm", applied: "86 Nm", status: "Conforme" }
+        ],
+        evChecks: [
+          { name: "Resistencia de aislamiento", value: "8.5 MΩ", status: "Conforme" },
+          { name: "Balance de celdas", value: "±10 mV", status: "Conforme" }
+        ],
+        workshop: "Taller STC-EV Santiago",
+      },
+      {
+        id: 2,
+        ot: "OT-2025-002",
+        vehicle: "Kia Niro EV 2023",
+        mechanic: "María López",
+        status: "Con observaciones",
+        date: "16-11-2025 09:10",
+        whatsappPhone: "+15551790702",
+        certificateCode: "STC-2025-000124",
+        torquePoints: [
+          { name: "Módulo inversor - Soporte lateral", targetRange: "45–50 Nm", applied: "52 Nm", status: "Alerta" }
+        ],
+        evChecks: [
+          { name: "Resistencia de aislamiento", value: "2.1 MΩ", status: "Alerta" }
+        ],
+        workshop: "Taller STC-EV Santiago",
+      },
+    ];
+
+    let currentAlerts = [
+      {
+        ot: "OT-2025-002",
+        type: "Torque",
+        detail: 'Punto "Módulo inversor - Soporte lateral" fuera de rango.',
+        date: "16-11-2025 09:12",
+        state: "Pendiente",
+      },
+      {
+        ot: "OT-2025-002",
+        type: "EV",
+        detail: "Resistencia de aislamiento bajo umbral crítico.",
+        date: "16-11-2025 09:13",
+        state: "Pendiente",
+      },
+    ];
+
+    // ==========================
+    // NAVEGACIÓN
+    // ==========================
+    const navLinks = document.querySelectorAll(".nav-link");
+    const sections = document.querySelectorAll(".section");
+
+    navLinks.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const sectionId = btn.dataset.section;
+        navLinks.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        sections.forEach((s) => {
+          if (s.id === sectionId) s.classList.add("visible");
+          else s.classList.remove("visible");
+        });
+      });
+    });
+
+    // ==========================
+    // ELEMENTOS DASHBOARD
+    // ==========================
+    const kpiCertToday = document.getElementById("kpi-cert-today");
+    const kpiCertCaption = document.getElementById("kpi-cert-caption");
+    const kpiConforme = document.getElementById("kpi-conforme");
+    const kpiAlertsActive = document.getElementById("kpi-alerts-active");
+    const kpiEvCompleted = document.getElementById("kpi-ev-completed");
+    const recentActivityBody = document.getElementById("recent-activity-body");
+
+    const detailPlaceholder = document.getElementById("detail-placeholder");
+    const detailContent = document.getElementById("detail-content");
+    const detailOtLabel = document.getElementById("detail-ot-label");
+    const detailOt = document.getElementById("detail-ot");
+    const detailVehicle = document.getElementById("detail-vehicle");
+    const detailMechanic = document.getElementById("detail-mechanic");
+    const detailStatus = document.getElementById("detail-status");
+    const detailTorqueList = document.getElementById("detail-torque-list");
+    const detailEvList = document.getElementById("detail-ev-list");
+    const btnDownloadPdf = document.getElementById("btn-download-pdf");
+    const btnOpenWhatsapp = document.getElementById("btn-open-whatsapp");
+    const globalWhatsappBtn = document.getElementById("global-whatsapp-btn");
+    const alertsBody = document.getElementById("alerts-body");
+
+    function renderDashboardFromData(ots) {
+      const totalCert = ots.length;
+      kpiCertToday.textContent = totalCert;
+      kpiCertCaption.textContent = supabaseClient
+        ? "Certificaciones desde Supabase."
+        : "Certificaciones registradas (demo).";
+
+      let totalPoints = 0;
+      let conformes = 0;
+      let evCompleted = 0;
+
+      ots.forEach((ot) => {
+        ot.torquePoints.forEach((p) => {
+          totalPoints++;
+          if (p.status === "Conforme") conformes++;
+        });
+        if (ot.evChecks.length > 0) {
+          const allEvOk = ot.evChecks.every((e) => e.status === "Conforme");
+          if (allEvOk) evCompleted++;
+        }
+      });
+
+      const pctConforme = totalPoints ? Math.round((conformes / totalPoints) * 100) : 0;
+      kpiConforme.textContent = pctConforme + "%";
+      kpiEvCompleted.textContent = evCompleted.toString();
+
+      recentActivityBody.innerHTML = "";
+      ots.forEach((ot) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${ot.ot}</td>
+          <td>${ot.vehicle}</td>
+          <td>${ot.mechanic}</td>
+          <td>${ot.status}</td>
+          <td>${ot.date}</td>
+          <td><button class="btn-outline btn-sm">Ver detalle</button></td>
+        `;
+        tr.addEventListener("click", () => showDetail(ot));
+        recentActivityBody.appendChild(tr);
+      });
+    }
+
+    async function loadDashboard() {
+      if (!supabaseClient) {
+        renderDashboardFromData(currentOTs);
+        return;
+      }
+
+      try {
+        const { data: certs, error } = await supabaseClient
+          .from("certifications")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(20);
+
+        if (error || !certs) throw error || new Error("Sin datos");
+
+        const certIds = certs.map((c) => c.id);
+        let torquePoints = [];
+        let evChecks = [];
+
+        if (certIds.length > 0) {
+          const { data: tpData, error: tpError } = await supabaseClient
+            .from("torque_points")
+            .select("*")
+            .in("certification_id", certIds);
+          if (tpError) throw tpError;
+          torquePoints = tpData || [];
+
+          const { data: evData, error: evError } = await supabaseClient
+            .from("ev_checks")
+            .select("*")
+            .in("certification_id", certIds);
+          if (evError) throw evError;
+          evChecks = evData || [];
+        }
+
+        currentOTs = certs.map((c) => ({
+          id: c.id,
+          ot: c.ot,
+          vehicle: c.vehicle,
+          mechanic: c.mechanic,
+          status: c.status,
+          date: new Date(c.created_at).toLocaleString("es-CL"),
+          whatsappPhone: "+15551790702",
+          certificateCode: c.certificate_code,
+          workshop: c.workshop,
+          torquePoints: torquePoints
+            .filter((p) => p.certification_id === c.id)
+            .map((p) => ({
+              name: p.name,
+              targetRange: p.target_range,
+              applied: p.applied,
+              status: p.status,
+            })),
+          evChecks: evChecks
+            .filter((e) => e.certification_id === c.id)
+            .map((e) => ({
+              name: e.name,
+              value: e.value,
+              status: e.status,
+            })),
+        }));
+
+        renderDashboardFromData(currentOTs);
+      } catch (err) {
+        console.error("Error cargando dashboard desde Supabase, usando demo:", err);
+        renderDashboardFromData(currentOTs);
+      }
+    }
+
+    function showDetail(ot) {
+      detailPlaceholder.classList.add("hidden");
+      detailContent.classList.remove("hidden");
+      detailOtLabel.textContent = ot.ot;
+      detailOt.textContent = ot.ot;
+      detailVehicle.textContent = ot.vehicle;
+      detailMechanic.textContent = ot.mechanic;
+      detailStatus.textContent = ot.status;
+
+      detailTorqueList.innerHTML = "";
+      ot.torquePoints.forEach((p) => {
+        const li = document.createElement("li");
+        const isAlert = p.status !== "Conforme";
+        li.innerHTML = `
+          <strong>${p.name}</strong><br/>
+          Rango: ${p.targetRange} | Aplicado: ${p.applied}<br/>
+          <span style="color:${isAlert ? "#e53935" : "#16a34a"};font-weight:600;">
+            ${p.status}
+          </span>
+        `;
+        detailTorqueList.appendChild(li);
+      });
+
+      detailEvList.innerHTML = "";
+      ot.evChecks.forEach((e) => {
+        const li = document.createElement("li");
+        const isAlert = e.status !== "Conforme";
+        li.innerHTML = `
+          <strong>${e.name}</strong>: ${e.value}<br/>
+          <span style="color:${isAlert ? "#e53935" : "#16a34a"};font-weight:600;">
+            ${e.status}
+          </span>
+        `;
+        detailEvList.appendChild(li);
+      });
+
+      btnDownloadPdf.onclick = () => {
+        alert("Aquí deberías abrir/descargar el PDF real generado por tu bot de WhatsApp (demo).");
+      };
+
+      btnOpenWhatsapp.onclick = () => {
+        openWhatsappForOT(ot);
+      };
+    }
+
+    // ALERTAS
+    function renderAlerts(alerts) {
+      alertsBody.innerHTML = "";
+      alerts.forEach((a) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${a.ot}</td>
+          <td>${a.type}</td>
+          <td>${a.detail}</td>
+          <td>${a.date}</td>
+          <td>${a.state}</td>
+        `;
+        alertsBody.appendChild(tr);
+      });
+      kpiAlertsActive.textContent = alerts.length.toString();
+    }
+
+    async function loadAlerts() {
+      if (!supabaseClient) {
+        renderAlerts(currentAlerts);
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient
+          .from("alerts")
+          .select("*, certifications!inner(ot)")
+          .order("created_at", { ascending: false });
+
+        if (error || !data) throw error || new Error("Sin datos");
+
+        currentAlerts = data.map((a) => ({
+          ot: a.certifications.ot,
+          type: a.type,
+          detail: a.detail,
+          date: new Date(a.created_at).toLocaleString("es-CL"),
+          state: a.state,
+        }));
+
+        renderAlerts(currentAlerts);
+      } catch (err) {
+        console.error("Error cargando alertas desde Supabase, usando demo:", err);
+        renderAlerts(currentAlerts);
+      }
+    }
+
+    // VERIFICACIÓN
+    const verificationCodeInput = document.getElementById("verification-code");
+    const btnVerify = document.getElementById("btn-verify");
+    const verificationResult = document.getElementById("verification-result");
+    const verificationEmpty = document.getElementById("verification-empty");
+    const verificationStatus = document.getElementById("verification-status");
+    const verificationOt = document.getElementById("verification-ot");
+    const verificationVehicle = document.getElementById("verification-vehicle");
+    const verificationWorkshop = document.getElementById("verification-workshop");
+    const verificationDate = document.getElementById("verification-date");
+
+    btnVerify.addEventListener("click", async () => {
+      const code = verificationCodeInput.value.trim();
+      if (!code) {
+        alert("Por favor, ingresa un código de certificado.");
+        return;
+      }
+
+      // Primero buscar en los datos ya cargados
+      let found = currentOTs.find((ot) => ot.certificateCode === code);
+
+      // Si no está y hay Supabase, buscar directo
+      if (!found && supabaseClient) {
+        try {
+          const { data: cert, error } = await supabaseClient
+            .from("certifications")
+            .select("*")
+            .eq("certificate_code", code)
+            .single();
+          if (!error && cert) {
+            found = {
+              ot: cert.ot,
+              vehicle: cert.vehicle,
+              status: cert.status,
+              workshop: cert.workshop,
+              date: new Date(cert.created_at).toLocaleString("es-CL"),
+            };
+          }
+        } catch (err) {
+          console.error("Error verificando certificado:", err);
+        }
+      }
+
+      if (!found) {
+        alert("No se encontró un certificado con ese código.");
+        return;
+      }
+
+      verificationEmpty.classList.add("hidden");
+      verificationResult.classList.remove("hidden");
+
+      let statusText = "Conforme (EV y torque)";
+      if (found.status === "Con observaciones") statusText = "Con observaciones";
+      if (found.status === "No conforme") statusText = "No conforme";
+
+      verificationStatus.textContent = statusText;
+      verificationOt.textContent = found.ot;
+      verificationVehicle.textContent = found.vehicle;
+      verificationWorkshop.textContent = found.workshop || "Taller STC-EV";
+      verificationDate.textContent = found.date;
+    });
+
+    // WHATSAPP
+    const DEFAULT_WSP_PHONE = "15551790702"; // número del chatbot
+
+    function buildWhatsappUrl(message, phoneOverride) {
+      const phone = phoneOverride || DEFAULT_WSP_PHONE;
+      const encodedMsg = encodeURIComponent(message);
+      return `https://wa.me/${phone}?text=${encodedMsg}`;
+    }
+
+    function openWhatsappForOT(ot) {
+      const message = `Iniciar/continuar certificación para OT ${ot.ot} del vehículo ${ot.vehicle}.`;
+      const url = buildWhatsappUrl(message, ot.whatsappPhone ? ot.whatsappPhone.replace("+","") : DEFAULT_WSP_PHONE);
+      window.open(url, "_blank");
+    }
+
+    if (globalWhatsappBtn) {
+      const message =
+        "Iniciar flujo STC-EV para nueva certificación de torque y chequeo EV.";
+      globalWhatsappBtn.href = buildWhatsappUrl(message);
+    }
+
+    // INIT
+    function init() {
+      loadDashboard();
+      loadAlerts();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
